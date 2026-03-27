@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Battery Status Indicator</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@500;700&display=swap');
+
+        body {
+            background-color: #1a1a2e;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Roboto', sans-serif;
+            flex-direction: column;
+            transition: background 0.5s;
+        }
+
+        h2 { margin-bottom: 50px; color: #e94560; letter-spacing: 2px;}
+
+        .battery-shape {
+            width: 250px;
+            height: 120px;
+            border: 6px solid #fff;
+            border-radius: 15px;
+            position: relative;
+            box-sizing: border-box;
+            box-shadow: 0 0 20px rgba(255,255,255,0.2);
+            padding: 5px;
+        }
+
+        /* Battery nub */
+        .battery-shape::after {
+            content: '';
+            position: absolute;
+            top: 25%;
+            right: -14px;
+            width: 8px;
+            height: 50%;
+            background: #fff;
+            border-radius: 0 5px 5px 0;
+        }
+
+        .battery-level {
+            height: 100%;
+            background: #0f3460; /* default blue */
+            border-radius: 5px;
+            width: 0%; /* Dynamic */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: width 0.5s, background 0.5s;
+        }
+        
+        .battery-level.charging {
+            background: #4cd137 !important; /* Green */
+        }
+        
+        .battery-level.low {
+            background: #e84118 !important; /* Red */
+        }
+
+        .percentage {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            font-size: 2.5rem;
+            font-weight: 700;
+            z-index: 10;
+            top: 50%;
+            transform: translateY(-50%);
+            left: 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .status-txt {
+            margin-top: 30px;
+            font-size: 1.2rem;
+            color: #bdc3c7;
+        }
+        
+        .charging-icon {
+            display: none;
+            position: absolute;
+            left: 10px;
+            font-size: 2rem;
+            top: 50%;
+            transform: translateY(-50%);
+            animation: blink 2s infinite;
+            z-index: 11;
+        }
+        
+        @keyframes blink {
+            0% {opacity: 1;}
+            50% {opacity: 0.3;}
+            100% {opacity: 1;}
+        }
+
+    </style>
+</head>
+<body>
+
+    <h2>Device Battery Status</h2>
+
+    <div class="battery-shape">
+        <span class="charging-icon" id="plug">⚡</span>
+        <div class="battery-level" id="level"></div>
+        <div class="percentage" id="percentage">--%</div>
+    </div>
+
+    <div class="status-txt" id="statusTxt">Detecting API...</div>
+
+    <script>
+        const levelElement = document.getElementById('level');
+        const percentageElement = document.getElementById('percentage');
+        const statusTxt = document.getElementById('statusTxt');
+        const plugIcon = document.getElementById('plug');
+
+        if ('getBattery' in navigator) {
+            navigator.getBattery().then(battery => {
+                // Init setup
+                updateBatteryStatus(battery);
+
+                // Listeners for changes
+                battery.addEventListener('chargingchange', () => updateBatteryStatus(battery));
+                battery.addEventListener('levelchange', () => updateBatteryStatus(battery));
+            });
+        } else {
+            statusTxt.innerText = "Battery Status API is not supported in your browser/device.";
+            percentageElement.innerText = "Err";
+            levelElement.style.width = '0%';
+        }
+
+        function updateBatteryStatus(battery) {
+            const level = Math.round(battery.level * 100);
+            const isCharging = battery.charging;
+
+            // Fill width
+            levelElement.style.width = `${level}%`;
+            percentageElement.innerText = `${level}%`;
+            
+            // Set colors & icons
+            levelElement.className = 'battery-level'; // reset
+            if (isCharging) {
+                levelElement.classList.add('charging');
+                plugIcon.style.display = 'block';
+                statusTxt.innerText = "Charging...";
+            } else {
+                plugIcon.style.display = 'none';
+                
+                if (level <= 20) {
+                    levelElement.classList.add('low');
+                    statusTxt.innerText = "Battery Low! Connect Charger.";
+                } else if(level === 100) {
+                     statusTxt.innerText = "Fully Charged";
+                } else {
+                    // Normal
+                    levelElement.style.background = '#0fb9b1'; 
+                    statusTxt.innerText = "Discharging / Using Battery";
+                }
+            }
+        }
+    </script>
+</body>
+</html>
